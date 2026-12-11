@@ -35,5 +35,5 @@ build/
 # Local environment variables and secrets
 .env
 
-# Archivos subidos o evidencias
-data/evidencias/
+# Evidencias privadas: no versionar ni incluir en imágenes Docker
+/data/evidencias/
