@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: GescolabHR.Backend.BackendApplicationTests
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 39.16 s -- in GescolabHR.Backend.BackendApplicationTests

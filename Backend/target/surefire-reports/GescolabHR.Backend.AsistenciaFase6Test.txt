@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: GescolabHR.Backend.AsistenciaFase6Test
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.445 s -- in GescolabHR.Backend.AsistenciaFase6Test
