@@ -1,8 +1,5 @@
 package GescolabHR.Backend.controller;
 
-import java.nio.file.Path;
-
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -44,8 +41,6 @@ public class ArchivoController {
 	@GetMapping("/evidencias/{nombre}")
 	@PreAuthorize("hasAnyRole('ADMIN_RRHH', 'EMPLEADO', 'TI')")
 	public ResponseEntity<Resource> descargarEvidencia(@PathVariable String nombre, Authentication autenticacion) {
-		Path ruta = archivoServicio.obtenerEvidencia(nombre);
-
 		boolean esAdmin = autenticacion.getAuthorities().stream()
 				.anyMatch(autoridad -> autoridad.getAuthority().equals(RolUsuario.ROLE_ADMIN_RRHH.name()));
 		if (!esAdmin) {
@@ -58,11 +53,11 @@ public class ArchivoController {
 			}
 		}
 
-		Resource recurso = new FileSystemResource(ruta);
+		Resource recurso = archivoServicio.obtenerEvidencia(nombre);
 		return ResponseEntity.ok()
 				.contentType(MediaType.APPLICATION_PDF)
 				.header(HttpHeaders.CONTENT_DISPOSITION,
-						"attachment; filename=\"" + ruta.getFileName() + "\"")
+						"attachment; filename=\"" + nombre + "\"")
 				.body(recurso);
 	}
 }

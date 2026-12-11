@@ -1,6 +1,7 @@
 package GescolabHR.Backend.initialization;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -55,8 +56,16 @@ public class DatosInicialesInitializer implements CommandLineRunner {
 	private final SubtipoSolicitudRepository subtipoRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final GescolabHR.Backend.service.VacacionesServicio vacacionesServicio;
+	@Value("${app.datos-demo.enabled:false}")
+	private boolean datosDemoHabilitados;
 	@Value("${app.usuarios.ti.correo:admin.ti@gescolab.corp}")
 	private String correoTi;
+	@Value("${app.usuarios.ti.password-inicial:}")
+	private String contrasenaInicialTi;
+	@Value("${app.usuarios.admin.correo:admin.rrhh@gescolab.corp}")
+	private String correoAdminInicial;
+	@Value("${app.usuarios.admin.password-inicial:}")
+	private String contrasenaInicialAdmin;
 
 	public DatosInicialesInitializer(DepartamentoRepository departamentoRepository,
 			CargoRepository cargoRepository,
@@ -100,6 +109,14 @@ public class DatosInicialesInitializer implements CommandLineRunner {
 			return;
 		}
 
+		if (!datosDemoHabilitados) {
+			asegurarCargoInicialTi();
+			sembrarUsuarioTi();
+			sembrarUsuarioAdminInicial();
+			LOGGER.info("Se omitieron los datos de demostración");
+			return;
+		}
+
 		List<Departamento> departamentos = crearDepartamentos();
 		List<Turno> turnos = crearTurnos();
 		crearCargos(departamentos);
@@ -135,9 +152,9 @@ public class DatosInicialesInitializer implements CommandLineRunner {
 		// Migra el usuario TI antiguo al correo estándar si aún existe
 		empleadoRepository.findByCorreo("ti.gescolab@gescolab.corp").ifPresent(antiguo -> {
 			if (!empleadoRepository.existsByCorreo(correoTi)) {
+				antiguo.setContrasena(passwordEncoder.encode(obtenerContrasenaInicialTi()));
+				antiguo.setDebeCambiarContrasena(true);
 				antiguo.setCorreo(correoTi);
-				antiguo.setContrasena(passwordEncoder.encode("Admin123!"));
-				antiguo.setDebeCambiarContrasena(false);
 				empleadoRepository.save(antiguo);
 			}
 		});
@@ -150,22 +167,85 @@ public class DatosInicialesInitializer implements CommandLineRunner {
 			return;
 		}
 		Empleado ti = new Empleado();
-		String dni;
-		do {
-			dni = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 100_000_000));
-		} while (empleadoRepository.existsByDni(dni));
+		String dni = generarDniInicial();
 		ti.setDni(dni);
 		ti.setNombres("Administración");
 		ti.setApellidos("TI");
 		ti.setCorreo(correoTi);
-		ti.setContrasena(passwordEncoder.encode("Admin123!"));
+		ti.setContrasena(passwordEncoder.encode(obtenerContrasenaInicialTi()));
 		ti.setFechaIngreso(LocalDate.now());
 		ti.setEstado(EstadoEmpleado.ACTIVO);
 		ti.setRol(RolUsuario.ROLE_TI);
 		ti.setCargo(cargos.get(0));
 		ti.setUsuarioHabilitado(true);
-		ti.setDebeCambiarContrasena(false);
+		ti.setDebeCambiarContrasena(true);
 		empleadoRepository.save(ti);
+	}
+
+	private void sembrarUsuarioAdminInicial() {
+		if (empleadoRepository.existsByCorreo(correoAdminInicial)) {
+			return;
+		}
+		List<Cargo> cargos = cargoRepository.findAll();
+		if (cargos.isEmpty()) {
+			throw new IllegalStateException("No se pudo crear el administrador inicial: falta un cargo");
+		}
+		Empleado admin = new Empleado();
+		admin.setDni(generarDniInicial());
+		admin.setNombres("Administración");
+		admin.setApellidos("Recursos Humanos");
+		admin.setCorreo(correoAdminInicial);
+		admin.setContrasena(passwordEncoder.encode(obtenerContrasenaInicialAdmin()));
+		admin.setFechaIngreso(LocalDate.now());
+		admin.setEstado(EstadoEmpleado.ACTIVO);
+		admin.setRol(RolUsuario.ROLE_ADMIN_RRHH);
+		admin.setCargo(cargos.get(0));
+		admin.setUsuarioHabilitado(true);
+		admin.setDebeCambiarContrasena(true);
+		empleadoRepository.save(admin);
+	}
+
+	private String obtenerContrasenaInicialTi() {
+		return validarContrasenaInicial(contrasenaInicialTi, "TI_SEED_PASSWORD");
+	}
+
+	private String obtenerContrasenaInicialAdmin() {
+		return validarContrasenaInicial(contrasenaInicialAdmin, "ADMIN_SEED_PASSWORD");
+	}
+
+	private String validarContrasenaInicial(String contrasena, String variable) {
+		if (contrasena == null
+				|| contrasena.getBytes(StandardCharsets.UTF_8).length > 72
+				|| !contrasena.matches("^(?=.*[A-Z])(?=.*\\d).{8,72}$")) {
+			throw new IllegalStateException(
+					"Configure " + variable + " con 8–72 bytes, una mayúscula y un número");
+		}
+		return contrasena;
+	}
+
+	private String generarDniInicial() {
+		String dni;
+		do {
+			dni = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 100_000_000));
+		} while (empleadoRepository.existsByDni(dni));
+		return dni;
+	}
+
+	private void asegurarCargoInicialTi() {
+		if (!cargoRepository.findAll().isEmpty()) {
+			return;
+		}
+		List<Departamento> departamentos = departamentoRepository.findAll();
+		Departamento departamento;
+		if (departamentos.isEmpty()) {
+			departamento = nuevoDepartamento("DEP-001", "Administración",
+					"Departamento inicial para habilitar la administración del sistema", "Administración TI");
+			departamento = departamentoRepository.save(departamento);
+		} else {
+			departamento = departamentos.get(0);
+		}
+		cargoRepository.save(nuevoCargo("Administrador del sistema", NivelCargo.JUNIOR,
+				"0.00", 1, 0, departamento));
 	}
 
 	// Completa la jerarquía sin duplicar subtipos ya configurados
