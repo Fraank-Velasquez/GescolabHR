@@ -1,6 +1,15 @@
 # Gescolab HR
 
 GescolabHR es una aplicación web para la gestión integral de recursos humanos. Centraliza la información de empleados y departamentos, facilita el control de asistencia y solicitudes, y ofrece herramientas diferenciadas para Recursos Humanos, empleados, personal de TI y administración.
+## Funciones principales
+
+Integrantes: 
+- Albornoz Bounlangger Jaret Adriano
+- Velasquez Lopez Frank Edgar
+- Vilchez Puelles Anthony Jasiel
+  
+## Correcciones en la carga de documentos PDF
+se configuro las variables de entorno necesarias en render para la carga de Documentos PDF como evidencia, Ahora se pueden subir y mostrar PDF para evidencia ante alguna solicitud 
 
 ## Funciones principales
 
